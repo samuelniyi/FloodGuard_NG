@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("user") // user or admin
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  reports          FloodReport[]
+  watchedLocations WatchedLocation[]
+}
+
+model Location {
+  id          String   @id @default(cuid())
+  name        String
+  latitude    Float
+  longitude   Float
+  state       String?
+  isHighRisk  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  reports          FloodReport[]
+  watchedLocations WatchedLocation[]
+
+  @@unique([latitude, longitude])
+}
+
+model FloodReport {
+  id          String   @id @default(cuid())
+  type        String   // "flooding" or "road_blocked"
+  description String?
+  status      String   @default("pending") // pending, approved, rejected
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userId     String
+  locationId String
+
+  user     User     @relation(fields: [userId], references: [id])
+  location Location @relation(fields: [locationId], references: [id])
+}
+
+model WatchedLocation {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId     String
+  locationId String
+
+  user     User     @relation(fields: [userId], references: [id])
+  location Location @relation(fields: [locationId], references: [id])
+
+  @@unique([userId, locationId])
+}
