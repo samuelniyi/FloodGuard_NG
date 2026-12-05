@@ -8,58 +8,70 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  name      String
-  email     String   @unique
-  password  String
-  role      String   @default("user") // user or admin
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  reports          FloodReport[]
-  watchedLocations WatchedLocation[]
+  id           Int               @id @default(autoincrement())
+  name         String
+  email        String            @unique
+  passwordHash String
+  role         String            @default("resident") // "resident" | "admin"
+  createdAt    DateTime          @default(now())
+  reports      FloodReport[]
+  watched      WatchedLocation[]
+  alerts       Notification[]
 }
 
 model Location {
-  id          String   @id @default(cuid())
-  name        String
-  latitude    Float
-  longitude   Float
-  state       String?
-  isHighRisk  Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  reports          FloodReport[]
-  watchedLocations WatchedLocation[]
-
-  @@unique([latitude, longitude])
+  id            Int               @id @default(autoincrement())
+  name          String
+  city          String
+  state         String
+  latitude      Float
+  longitude     Float
+  lastRiskLevel String            @default("Low")
+  lastCheckedAt DateTime?
+  reports       FloodReport[]
+  watchers      WatchedLocation[]
 }
 
 model FloodReport {
-  id          String   @id @default(cuid())
-  type        String   // "flooding" or "road_blocked"
-  description String?
-  status      String   @default("pending") // pending, approved, rejected
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  userId     String
-  locationId String
-
-  user     User     @relation(fields: [userId], references: [id])
-  location Location @relation(fields: [locationId], references: [id])
+  id            Int       @id @default(autoincrement())
+  userId        Int
+  locationId    Int?
+  locationName  String
+  city          String    @default("Lagos")
+  latitude      Float
+  longitude     Float
+  reportType    String    // "flooding" | "blocked_road" | "drain_overflow"
+  severity      String    // "Low" | "Medium" | "High"
+  waterDepthCm  Int?
+  description   String
+  status        String    @default("pending") // "pending" | "verified" | "resolved"
+  moderatorNote String?
+  createdAt     DateTime  @default(now())
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  location      Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
 }
 
 model WatchedLocation {
-  id        String   @id @default(cuid())
-  createdAt DateTime @default(now())
-
-  userId     String
-  locationId String
-
-  user     User     @relation(fields: [userId], references: [id])
-  location Location @relation(fields: [locationId], references: [id])
+  id               Int      @id @default(autoincrement())
+  userId           Int
+  locationId       Int
+  nickname         String?
+  alertThreshold   String   @default("Medium") // "Medium" | "High"
+  lastNotifiedRisk String?
+  createdAt        DateTime @default(now())
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  location         Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
 
   @@unique([userId, locationId])
+}
+
+model Notification {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  locationName String
+  newRisk      String
+  message      String
+  isRead       Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

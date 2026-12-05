@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FloodGuard NG — Flood Risk & Community Reporting</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #115e59;
+      --accent-hover: #0f4c48;
+      --dark: #0f172a;
+      --low: #15803d;
+      --medium: #b45309;
+      --high: #b91c1c;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    nav {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 4px 0;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .nav-btn.active {
+      color: var(--text);
+      font-weight: 600;
+      border-bottom-color: var(--accent);
+    }
+    .auth-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    /* Layout */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 20px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .grid-2, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em; }
+    h2 { margin: 0 0 12px; font-size: 16px; }
+    .muted { color: var(--text-muted); font-size: 13px; margin: 0; }
+
+    /* Forms & Buttons */
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-muted); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-dark {
+      background: var(--dark);
+      border-color: var(--dark);
+      color: #fff;
+    }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* Metrics & Chart */
+    .metric-box {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .metric-label { font-size: 12px; color: var(--text-muted); }
+    .metric-val { font-size: 18px; font-weight: 700; margin-top: 4px; }
+
+    .risk-Low { color: var(--low); font-weight: 700; }
+    .risk-Medium { color: var(--medium); font-weight: 700; }
+    .risk-High { color: var(--high); font-weight: 700; }
+
+    .chart-wrap {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 130px;
+      border-bottom: 1px solid var(--border);
+      padding-top: 16px;
+      margin-top: 14px;
+    }
+    .bar-col {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 4px;
+    }
+    .bar {
+      width: 100%;
+      background: var(--accent);
+      border-radius: 4px 4px 0 0;
+      min-height: 4px;
+    }
+    .bar.med { background: #d97706; }
+    .bar.high { background: #dc2626; }
+    .bar.dry { background: #cbd5e1; }
+    .bar-val { font-size: 11px; color: var(--text-muted); }
+    .chart-labels {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .chart-labels span {
+      flex: 1;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      font-size: 12px;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+    }
+    td {
+      border-bottom: 1px solid #f1f5f9;
+      padding: 10px;
+      vertical-align: top;
+    }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 8px;
+      overflow: auto;
+      max-height: 360px;
+      font-size: 12px;
+    }
+    .notice {
+      padding: 10px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">FloodGuard NG</div>
+      <nav>
+        <button class="nav-btn active" data-tab="overview">Overview &amp; Forecast</button>
+        <button class="nav-btn" data-tab="reports">Community Reports</button>
+        <button class="nav-btn" data-tab="watched">Watched Areas &amp; Alerts</button>
+        <button class="nav-btn" data-tab="api">API Tester</button>
+      </nav>
+      <div class="auth-bar" id="authStatusBar">
+        <span class="muted" id="userBadge">Not signed in</span>
+        <button class="btn btn-sm btn-dark" id="openAuthBtn">Sign In / Register</button>
+        <button class="btn btn-sm hidden" id="logoutBtn">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Auth Box (Toggleable) -->
+    <section class="card hidden" id="authCard">
+      <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+        <h2>Resident / Moderator Account (JWT Authentication)</h2>
+        <button class="btn btn-sm" id="closeAuthBtn">Close</button>
+      </div>
+      <div id="authFeedback" class="notice hidden"></div>
+      <div class="grid-2">
+        <form id="loginForm">
+          <h2>Login</h2>
+          <div style="margin-bottom: 10px;">
+            <label for="loginEmail">Email</label>
+            <input id="loginEmail" type="email" required placeholder="resident@example.com" />
+          </div>
+          <div style="margin-bottom: 12px;">
+            <label for="loginPassword">Password</label>
+            <input id="loginPassword" type="password" required placeholder="Your password" />
+          </div>
+          <button class="btn btn-primary" type="submit">Login</button>
+        </form>
+
+        <form id="registerForm">
+          <h2>Create Account</h2>
+          <div style="margin-bottom: 10px;">
+            <label for="regName">Full Name</label>
+            <input id="regName" type="text" required placeholder="Adaobi Okafor" />
+          </div>
+          <div style="margin-bottom: 10px;">
+            <label for="regEmail">Email</label>
+            <input id="regEmail" type="email" required placeholder="adaobi@example.com" />
+          </div>
+          <div style="margin-bottom: 12px;">
+            <label for="regPassword">Password (min 6 chars)</label>
+            <input id="regPassword" type="password" required minlength="6" placeholder="Minimum 6 characters" />
+          </div>
+          <button class="btn btn-dark" type="submit">Register</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 1: OVERVIEW & PRECIPITATION FORECAST -->
+    <section class="panel active" id="tab-overview">
+      <div class="card">
+        <div class="row" style="justify-content: space-between;">
+          <div>
+            <h1>Neighbourhood Flood Risk &amp; Precipitation Forecast</h1>
+            <p class="muted">Search any Nigerian area or select a hub to check live Open-Meteo rainfall and risk.</p>
+          </div>
+          <form id="searchForm" class="row" style="flex: 1; max-width: 440px;">
+            <input id="searchInput" type="text" placeholder="Search area (e.g. Lekki, Surulere, Bodija)..." style="flex: 1;" />
+            <button class="btn btn-primary" type="submit">Check Area</button>
+          </form>
+        </div>
+
+        <div class="row" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
+          <span class="muted">Quick Nigerian Hubs:</span>
+          <button class="btn btn-sm hub-btn" data-name="Lekki Phase 1" data-city="Lagos" data-lat="6.4474" data-lon="3.4723">Lekki Phase 1</button>
+          <button class="btn btn-sm hub-btn" data-name="Victoria Island" data-city="Lagos" data-lat="6.4281" data-lon="3.4219">Victoria Island</button>
+          <button class="btn btn-sm hub-btn" data-name="Ikeja" data-city="Lagos" data-lat="6.6018" data-lon="3.3515">Ikeja</button>
+          <button class="btn btn-sm hub-btn" data-name="Surulere" data-city="Lagos" data-lat="6.5015" data-lon="3.3581">Surulere</button>
+          <button class="btn btn-sm hub-btn" data-name="New GRA" data-city="Port Harcourt" data-lat="4.8242" data-lon="7.0014">Port Harcourt GRA</button>
+          <button class="btn btn-sm hub-btn" data-name="Bodija" data-city="Ibadan" data-lat="7.4235" data-lon="3.9143">Ibadan Bodija</button>
+          <button class="btn btn-sm hub-btn" data-name="Garki" data-city="Abuja" data-lat="9.0358" data-lon="7.4892">Abuja Garki</button>
+        </div>
+
+        <div id="geocodeResults" class="row hidden" style="margin-top: 12px;"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <p class="muted mono" id="activeCoords">6.4474, 3.4723</p>
+          <h2 id="activeAreaTitle" style="font-size: 20px; margin-top: 4px;">Lekki Phase 1</h2>
+
+          <div class="row" style="justify-content: space-between; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+            <div>
+              <div class="metric-label">Flood Risk Level</div>
+              <div id="riskLevelText" class="metric-val risk-Low">—</div>
+            </div>
+            <div style="text-align: right;">
+              <div class="metric-label">Composite Score</div>
+              <div id="riskScoreText" class="metric-val mono">— / 100</div>
+            </div>
+          </div>
+
+          <p id="riskSummaryText" class="muted" style="margin: 14px 0;">Select a location to check rainfall and flood risk.</p>
+
+          <div class="row">
+            <button class="btn btn-primary" id="quickWatchBtn">Watch This Area</button>
+            <button class="btn btn-dark" id="quickReportBtn">Report Flooding Here</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Short-Term Precipitation Forecast (Open-Meteo)</h2>
+          <div class="grid-4">
+            <div class="metric-box">
+              <div class="metric-label">Current Rain</div>
+              <div class="metric-val mono" id="mCurrentRain">—</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Forecast Total</div>
+              <div class="metric-val mono" id="mTotalRain">—</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Peak Intensity</div>
+              <div class="metric-val mono" id="mPeakRain">—</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Temperature</div>
+              <div class="metric-val mono" id="mTemp">—</div>
+            </div>
+          </div>
+
+          <div class="chart-wrap" id="forecastChart"></div>
+          <div class="chart-labels" id="forecastLabels"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Nearby Community Reports (Last 24 Hours)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Area</th>
+              <th>Type</th>
+              <th>Severity</th>
+              <th>Status</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody id="nearbyReportsBody">
+            <tr><td colspan="5" class="muted">No nearby reports loaded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: COMMUNITY REPORTS & ADMIN MODERATION -->
+    <section class="panel" id="tab-reports">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Submit Flood Report (Requires Login)</h2>
+          <div id="reportFeedback" class="notice hidden"></div>
+          <form id="reportForm">
+            <div style="margin-bottom: 10px;">
+              <label for="repLocation">Street / Neighbourhood Name</label>
+              <input id="repLocation" required placeholder="e.g. Admiralty Way, Lekki" />
+            </div>
+            <div class="row" style="margin-bottom: 10px;">
+              <div style="flex: 1;">
+                <label for="repCity">City</label>
+                <input id="repCity" required value="Lagos" />
+              </div>
+              <div style="flex: 1;">
+                <label for="repLat">Latitude</label>
+                <input id="repLat" type="number" step="0.0001" required value="6.4474" />
+              </div>
+              <div style="flex: 1;">
+                <label for="repLon">Longitude</label>
+                <input id="repLon" type="number" step="0.0001" required value="3.4723" />
+              </div>
+            </div>
+            <div class="row" style="margin-bottom: 10px;">
+              <div style="flex: 1;">
+                <label for="repType">Report Type</label>
+                <select id="repType">
+                  <option value="flooding">Street Flooding</option>
+                  <option value="blocked_road">Blocked Road</option>
+                  <option value="drain_overflow">Drain Overflow</option>
+                </select>
+              </div>
+              <div style="flex: 1;">
+                <label for="repSeverity">Severity</label>
+                <select id="repSeverity">
+                  <option value="Low">Low</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="High">High</option>
+                </select>
+              </div>
+              <div style="flex: 1;">
+                <label for="repDepth">Water Depth (cm)</label>
+                <input id="repDepth" type="number" min="0" placeholder="Optional" />
+              </div>
+            </div>
+            <div style="margin-bottom: 12px;">
+              <label for="repDesc">Description</label>
+              <textarea id="repDesc" rows="3" required placeholder="Describe water level, affected lanes, or passability..."></textarea>
+            </div>
+            <button class="btn btn-primary" type="submit">Submit Flood Report</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+            <h2>All Recent Reports</h2>
+            <button class="btn btn-sm" id="refreshReportsBtn">Refresh</button>
+          </div>
+          <div class="row" style="margin-bottom: 12px;">
+            <input id="filterCity" placeholder="Filter by city (e.g. Lagos)" style="flex: 1;" />
+            <select id="filterSeverity" style="flex: 1;">
+              <option value="">All Severities</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+            <select id="filterStatus" style="flex: 1;">
+              <option value="">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="verified">Verified</option>
+              <option value="resolved">Resolved</option>
+            </select>
+            <button class="btn btn-sm btn-dark" id="applyFilterBtn">Filter</button>
+          </div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Area / City</th>
+                  <th>Type / Severity</th>
+                  <th>Status</th>
+                  <th>Details</th>
+                  <th>Moderate (Admin)</th>
+                </tr>
+              </thead>
+              <tbody id="allReportsBody">
+                <tr><td colspan="5" class="muted">Loading reports...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: WATCHED LOCATIONS & ALERTS -->
+    <section class="panel" id="tab-watched">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Save Watched Location (Requires Login)</h2>
+          <div id="watchFeedback" class="notice hidden"></div>
+          <form id="watchForm">
+            <div style="margin-bottom: 10px;">
+              <label for="watchName">Location Name</label>
+              <input id="watchName" required value="Lekki Phase 1" />
+            </div>
+            <div class="row" style="margin-bottom: 10px;">
+              <div style="flex: 1;">
+                <label for="watchCity">City</label>
+                <input id="watchCity" required value="Lagos" />
+              </div>
+              <div style="flex: 1;">
+                <label for="watchState">State</label>
+                <input id="watchState" required value="Lagos State" />
+              </div>
+            </div>
+            <div class="row" style="margin-bottom: 10px;">
+              <div style="flex: 1;">
+                <label for="watchLat">Latitude</label>
+                <input id="watchLat" type="number" step="0.0001" required value="6.4474" />
+              </div>
+              <div style="flex: 1;">
+                <label for="watchLon">Longitude</label>
+                <input id="watchLon" type="number" step="0.0001" required value="3.4723" />
+              </div>
+            </div>
+            <div class="row" style="margin-bottom: 12px;">
+              <div style="flex: 1;">
+                <label for="watchNickname">Nickname (e.g. Shop, Home)</label>
+                <input id="watchNickname" placeholder="Optional" />
+              </div>
+              <div style="flex: 1;">
+                <label for="watchThreshold">Alert Threshold</label>
+                <select id="watchThreshold">
+                  <option value="Medium">Medium or High</option>
+                  <option value="High">High Only</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Save Watched Area</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+            <h2>Your Watched Areas &amp; Alert Trigger</h2>
+            <div class="row">
+              <button class="btn btn-sm" id="loadWatchedBtn">Reload</button>
+              <button class="btn btn-sm btn-dark" id="evaluateAlertsBtn">Evaluate Alerts</button>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Area</th>
+                <th>Threshold</th>
+                <th>Last Notified Risk</th>
+              </tr>
+            </thead>
+            <tbody id="watchedBody">
+              <tr><td colspan="3" class="muted">Sign in and click Reload to view watched locations.</td></tr>
+            </tbody>
+          </table>
+
+          <h2 style="margin-top: 20px;">Triggered Alerts</h2>
+          <div id="alertsList" class="muted">Click "Evaluate Alerts" to check Open-Meteo risk for your watched areas.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: POSTMAN REPLACEMENT API TESTER -->
+    <section class="panel" id="tab-api">
+      <div class="card">
+        <h1>Raw API Inspector (Postman Replacement)</h1>
+        <p class="muted">Every action in the UI logs here, or send your own HTTP request with automatic JWT Bearer headers.</p>
+        <div class="row" style="margin-top: 14px;">
+          <select id="apiMethod" style="width: 110px;">
+            <option>GET</option>
+            <option>POST</option>
+            <option>PATCH</option>
+            <option>DELETE</option>
+          </select>
+          <input id="apiPath" class="mono" value="/api/locations/risk?q=Lekki" style="flex: 1;" />
+          <button class="btn btn-primary" id="apiSendBtn">Send Request</button>
+        </div>
+        <div style="margin-top: 12px;">
+          <label for="apiReqBody">JSON Request Body (for POST / PATCH)</label>
+          <textarea id="apiReqBody" class="mono" rows="5" placeholder='{"status": "verified", "moderatorNote": "Confirmed"}'></textarea>
+        </div>
+        <div style="margin-top: 12px;">
+          <div class="row" style="justify-content: space-between; margin-bottom: 6px;">
+            <label style="margin: 0;">Response Output</label>
+            <span class="mono muted" id="apiMeta">Ready</span>
+          </div>
+          <pre id="apiOutput">{ "hint": "Click Send Request or interact with any tab above." }</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // In-memory state (JWT token is stored in memory, never localStorage)
+    let authToken = null;
+    let currentUser = null;
+    let activeLocation = { name: 'Lekki Phase 1', city: 'Lagos', state: 'Lagos State', latitude: 6.4474, longitude: 3.4723 };
+
+    const $ = (id) => document.getElementById(id);
+
+    // Safe API helper that also updates the Postman-replacement inspector
+    async function apiRequest(method, path, body = null) {
+      const headers = {};
+      if (body !== null) headers['Content-Type'] = 'application/json';
+      if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+      const start = performance.now();
+      const res = await fetch(path, {
+        method,
+        headers,
+        body: body !== null ? JSON.stringify(body) : undefined,
+      });
+      const elapsed = Math.round(performance.now() - start);
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch { data = { raw: text }; }
+
+      $('apiMethod').value = method;
+      $('apiPath').value = path;
+      $('apiReqBody').value = body ? JSON.stringify(body, null, 2) : '';
+      $('apiMeta').textContent = `HTTP ${res.status} · ${elapsed} ms`;
+      $('apiOutput').textContent = JSON.stringify(data, null, 2);
+
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function showNotice(elId, msg) {
+      const el = $(elId);
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function updateAuthUI() {
+      if (currentUser && authToken) {
+        $('userBadge').textContent = `${currentUser.name} (${currentUser.role})`;
+        $('openAuthBtn').classList.add('hidden');
+        $('logoutBtn').classList.remove('hidden');
+        $('authCard').classList.add('hidden');
+      } else {
+        $('userBadge').textContent = 'Not signed in';
+        $('openAuthBtn').classList.remove('hidden');
+        $('logoutBtn').classList.add('hidden');
+      }
+    }
+
+    // Tab switching
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        $(`tab-${btn.dataset.tab}`).classList.add('active');
+      });
+    });
+
+    $('openAuthBtn').addEventListener('click', () => $('authCard').classList.toggle('hidden'));
+    $('closeAuthBtn').addEventListener('click', () => $('authCard').classList.add('hidden'));
+    $('logoutBtn').addEventListener('click', () => {
+      authToken = null;
+      currentUser = null;
+      updateAuthUI();
+      loadAllReports();
+    });
+
+    // Register & Login
+    $('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await apiRequest('POST', '/api/auth/register', {
+          name: $('regName').value,
+          email: $('regEmail').value,
+          password: $('regPassword').value,
+        });
+        showNotice('authFeedback', 'Account created! You can now log in on the left.');
+        $('loginEmail').value = $('regEmail').value;
+      } catch (err) {
+        showNotice('authFeedback', err.message);
+      }
+    });
+
+    $('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const data = await apiRequest('POST', '/api/auth/login', {
+          email: $('loginEmail').value,
+          password: $('loginPassword').value,
+        });
+        authToken = data.token;
+        currentUser = data.user;
+        updateAuthUI();
+        loadAllReports();
+        loadWatched();
+      } catch (err) {
+        showNotice('authFeedback', err.message);
+      }
+    });
+
+    // Weather & Flood Risk Check
+    async function checkAreaRisk(loc) {
+      activeLocation = loc;
+      $('activeAreaTitle').textContent = `${loc.name}${loc.city ? ', ' + loc.city : ''}`;
+      $('activeCoords').textContent = `${Number(loc.latitude).toFixed(4)}, ${Number(loc.longitude).toFixed(4)}`;
+
+      // Sync forms with selected location
+      $('repLocation').value = loc.name;
+      $('repCity').value = loc.city || 'Lagos';
+      $('repLat').value = loc.latitude;
+      $('repLon').value = loc.longitude;
+      $('watchName').value = loc.name;
+      $('watchCity').value = loc.city || 'Lagos';
+      $('watchState').value = loc.state || 'Nigeria';
+      $('watchLat').value = loc.latitude;
+      $('watchLon').value = loc.longitude;
+
+      try {
+        const url = `/api/locations/risk?lat=${loc.latitude}&lon=${loc.longitude}&q=${encodeURIComponent(loc.name)}`;
+        const data = await apiRequest('GET', url);
+
+        const level = data.risk?.riskLevel || 'Low';
+        const riskEl = $('riskLevelText');
+        riskEl.textContent = `${level} Risk`;
+        riskEl.className = `metric-val risk-${level}`;
+        $('riskScoreText').textContent = `${data.risk?.score ?? data.risk?.riskScore ?? 0} / 100`;
+        $('riskSummaryText').textContent =
+          level === 'High'
+            ? 'Heavy rainfall or severe local reports detected. Protect ground-floor stock and avoid flooded corridors.'
+            : level === 'Medium'
+              ? 'Moderate rainfall or localized reports. Check street drainage and monitor conditions.'
+              : 'Minimal rainfall expected in the next several hours.';
+
+        const w = data.weather;
+        $('mCurrentRain').textContent = `${(w.currentRainMm ?? w.current?.precipitationMm ?? 0).toFixed(1)} mm/h`;
+        $('mTotalRain').textContent = `${(w.total6hMm ?? w.forecast6hTotalMm ?? 0).toFixed(1)} mm`;
+        $('mPeakRain').textContent = `${(w.peak6hMm ?? w.forecast6hPeakMm ?? 0).toFixed(1)} mm`;
+        $('mTemp').textContent = `${w.temperatureC ?? w.current?.temperatureC ?? '—'} °C`;
+
+        renderForecastChart(w.hourlyForecast || w.hourly || []);
+        renderReportsRows('nearbyReportsBody', data.recentReports || [], false);
+      } catch (err) {
+        $('riskSummaryText').textContent = `Error loading forecast: ${err.message}`;
+      }
+    }
+
+    function renderForecastChart(hourly) {
+      const chart = $('forecastChart');
+      const labels = $('forecastLabels');
+      chart.replaceChildren();
+      labels.replaceChildren();
+
+      const items = hourly.map((entry, idx) => {
+        if (typeof entry === 'number') {
+          return { label: `+${idx + 1}h`, mm: entry };
+        }
+        const label = entry.label || (entry.time ? entry.time.split('T')[1]?.slice(0, 5) : `+${idx + 1}h`);
+        return { label, mm: entry.precipitationMm ?? 0 };
+      });
+
+      const maxMm = Math.max(4, ...items.map((i) => i.mm));
+      items.forEach((item) => {
+        const col = document.createElement('div');
+        col.className = 'bar-col';
+
+        const val = document.createElement('span');
+        val.className = 'bar-val mono';
+        val.textContent = item.mm.toFixed(1);
+
+        const bar = document.createElement('div');
+        bar.className = 'bar ' + (item.mm >= 10 ? 'high' : item.mm >= 2.5 ? 'med' : item.mm === 0 ? 'dry' : '');
+        bar.style.height = `${Math.max(5, Math.round((item.mm / maxMm) * 90))}%`;
+
+        col.append(val, bar);
+        chart.appendChild(col);
+
+        const lbl = document.createElement('span');
+        lbl.className = 'mono';
+        lbl.textContent = item.label;
+        labels.appendChild(lbl);
+      });
+    }
+
+    // Search / Geocode
+    $('searchForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = $('searchInput').value.trim();
+      if (q.length < 2) return;
+      try {
+        const data = await apiRequest('GET', `/api/locations/search?q=${encodeURIComponent(q)}`);
+        const wrap = $('geocodeResults');
+        wrap.replaceChildren();
+        if (!data.results?.length) {
+          wrap.classList.remove('hidden');
+          const span = document.createElement('span');
+          span.className = 'muted';
+          span.textContent = `No locations found for "${q}".`;
+          wrap.appendChild(span);
+          return;
+        }
+        wrap.classList.remove('hidden');
+        data.results.forEach((loc) => {
+          const btn = document.createElement('button');
+          btn.className = 'btn btn-sm';
+          btn.textContent = `${loc.name} (${loc.city})`;
+          btn.addEventListener('click', () => checkAreaRisk(loc));
+          wrap.appendChild(btn);
+        });
+        await checkAreaRisk(data.results[0]);
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    document.querySelectorAll('.hub-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        checkAreaRisk({
+          name: btn.dataset.name,
+          city: btn.dataset.city,
+          state: btn.dataset.city,
+          latitude: Number(btn.dataset.lat),
+          longitude: Number(btn.dataset.lon),
+        });
+      });
+    });
+
+    $('quickReportBtn').addEventListener('click', () => {
+      document.querySelector('[data-tab="reports"]').click();
+    });
+
+    $('quickWatchBtn').addEventListener('click', () => {
+      document.querySelector('[data-tab="watched"]').click();
+    });
+
+    // Community Reports & Moderation
+    function renderReportsRows(tbodyId, reports, includeModColumn) {
+      const tbody = $(tbodyId);
+      tbody.replaceChildren();
+      if (!reports.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.className = 'muted';
+        td.textContent = 'No flood reports found.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      reports.forEach((r) => {
+        const tr = document.createElement('tr');
+
+        const tdLoc = document.createElement('td');
+        tdLoc.textContent = `${r.locationName} (${r.city})`;
+
+        const tdType = document.createElement('td');
+        tdType.textContent = includeModColumn ? `${r.reportType} · ${r.severity}` : r.reportType;
+
+        const tdSevOrStatus = document.createElement('td');
+        if (!includeModColumn) {
+          tdSevOrStatus.className = `risk-${r.severity}`;
+          tdSevOrStatus.textContent = r.severity;
+        } else {
+          tdSevOrStatus.textContent = r.status;
+        }
+
+        const tdFourth = document.createElement('td');
+        tdFourth.textContent = includeModColumn ? r.description : r.status;
+
+        const tdFifth = document.createElement('td');
+        if (!includeModColumn) {
+          tdFifth.textContent = r.description;
+        } else if (currentUser?.role === 'admin') {
+          ['verified', 'resolved'].forEach((statusVal) => {
+            const b = document.createElement('button');
+            b.className = 'btn btn-sm';
+            b.style.marginRight = '4px';
+            b.textContent = statusVal === 'verified' ? 'Verify' : 'Resolve';
+            b.addEventListener('click', async () => {
+              await apiRequest('PATCH', `/api/reports/${r.id}/moderate`, { status: statusVal });
+              loadAllReports();
+            });
+            tdFifth.appendChild(b);
+          });
+        } else {
+          tdFifth.className = 'muted';
+          tdFifth.textContent = 'Admin only';
+        }
+
+        tr.append(tdLoc, tdType, tdSevOrStatus, tdFourth, tdFifth);
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function loadAllReports() {
+      const params = new URLSearchParams();
+      if ($('filterCity').value.trim()) params.set('city', $('filterCity').value.trim());
+      if ($('filterSeverity').value) params.set('severity', $('filterSeverity').value);
+      if ($('filterStatus').value) params.set('status', $('filterStatus').value);
+      const qs = params.toString();
+      try {
+        const data = await apiRequest('GET', `/api/reports${qs ? '?' + qs : ''}`);
+        renderReportsRows('allReportsBody', data.reports || [], true);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    $('applyFilterBtn').addEventListener('click', loadAllReports);
+    $('refreshReportsBtn').addEventListener('click', loadAllReports);
+
+    $('reportForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!authToken) {
+        showNotice('reportFeedback', 'Please sign in first using the button in the top-right.');
+        return;
+      }
+      try {
+        await apiRequest('POST', '/api/reports', {
+          locationName: $('repLocation').value,
+          city: $('repCity').value,
+          latitude: Number($('repLat').value),
+          longitude: Number($('repLon').value),
+          reportType: $('repType').value,
+          severity: $('repSeverity').value,
+          waterDepthCm: $('repDepth').value ? Number($('repDepth').value) : null,
+          description: $('repDesc').value,
+        });
+        showNotice('reportFeedback', 'Flood report submitted successfully.');
+        $('repDesc').value = '';
+        loadAllReports();
+      } catch (err) {
+        showNotice('reportFeedback', err.message);
+      }
+    });
+
+    // Watched Locations & Alerts
+    async function loadWatched() {
+      if (!authToken) return;
+      try {
+        const data = await apiRequest('GET', '/api/watched');
+        const tbody = $('watchedBody');
+        tbody.replaceChildren();
+        if (!data.watched?.length) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 3;
+          td.className = 'muted';
+          td.textContent = 'No watched areas saved yet.';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+        data.watched.forEach((w) => {
+          const tr = document.createElement('tr');
+          const tdName = document.createElement('td');
+          tdName.textContent = w.nickname ? `${w.nickname} (${w.location.name})` : w.location.name;
+          const tdThresh = document.createElement('td');
+          tdThresh.textContent = w.alertThreshold;
+          const tdRisk = document.createElement('td');
+          tdRisk.textContent = w.lastNotifiedRisk || 'None yet';
+          tr.append(tdName, tdThresh, tdRisk);
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        showNotice('watchFeedback', err.message);
+      }
+    }
+
+    $('watchForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!authToken) {
+        showNotice('watchFeedback', 'Please sign in first.');
+        return;
+      }
+      try {
+        await apiRequest('POST', '/api/watched', {
+          name: $('watchName').value,
+          city: $('watchCity').value,
+          state: $('watchState').value,
+          latitude: Number($('watchLat').value),
+          longitude: Number($('watchLon').value),
+          nickname: $('watchNickname').value || null,
+          alertThreshold: $('watchThreshold').value,
+        });
+        showNotice('watchFeedback', 'Location saved to your watched list.');
+        loadWatched();
+      } catch (err) {
+        showNotice('watchFeedback', err.message);
+      }
+    });
+
+    $('loadWatchedBtn').addEventListener('click', loadWatched);
+
+    $('evaluateAlertsBtn').addEventListener('click', async () => {
+      if (!authToken) {
+        showNotice('watchFeedback', 'Please sign in first.');
+        return;
+      }
+      try {
+        const data = await apiRequest('POST', '/api/watched/evaluate', {});
+        const box = $('alertsList');
+        box.replaceChildren();
+        if (!data.alerts?.length) {
+          box.textContent = `Checked ${data.checked} watched area(s). No new risk increases triggered.`;
+        } else {
+          data.alerts.forEach((a) => {
+            const div = document.createElement('div');
+            div.className = 'notice';
+            div.textContent = `${a.locationName}: ${a.message}`;
+            box.appendChild(div);
+          });
+        }
+        loadWatched();
+      } catch (err) {
+        showNotice('watchFeedback', err.message);
+      }
+    });
+
+    // Postman Replacement Raw Sender
+    $('apiSendBtn').addEventListener('click', async () => {
+      const method = $('apiMethod').value;
+      const path = $('apiPath').value.trim();
+      const raw = $('apiReqBody').value.trim();
+      let body = null;
+      if (method !== 'GET' && method !== 'DELETE' && raw) {
+        try { body = JSON.parse(raw); } catch {
+          $('apiOutput').textContent = 'Invalid JSON in request body.';
+          return;
+        }
+      }
+      try { await apiRequest(method, path, body); } catch {}
+    });
+
+    // Initial load
+    checkAreaRisk(activeLocation);
+    loadAllReports();
+  </script>
+</body>
+</html>
