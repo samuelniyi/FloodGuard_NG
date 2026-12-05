@@ -109,9 +109,13 @@ const watched = await prisma.watchedLocation.upsert({
   create: { userId: req.user.id, locationId },
   include: { location: true },
 });
-return res.status(200).json({ watched: watched.location });
+return res.status(201).json({ watched: watched.location });
 }
 
 
-report async function unwatch(req, res) {
-  const { locationId } = req.body;
+export async function unwatch(req, res) {
+  await prisma.watchedLocation.deleteMany({
+    where: { userId: req.user.id, locationId: req.params.id },
+  });
+  return res.json({ message: "Location removed from watch list" });
+} 
