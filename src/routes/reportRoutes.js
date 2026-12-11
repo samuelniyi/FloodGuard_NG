@@ -31,19 +31,78 @@ router.post('/', requireAuth, async (req, res) => {
   }
 });
 
+// router.get('/', async (req, res) => {
+//   const { city, severity, status } = req.query;
+//   const reports = await prisma.floodReport.findMany({
+//     where: {
+//       ...(city ? { city: String(city) } : {}),
+//       ...(severity ? { severity: String(severity) } : {}),
+//       ...(status ? { status: String(status) } : {}),
+//     },
+//     orderBy: { createdAt: 'desc' },
+//     take: 50,
+//   });
+//   res.json({ reports });
+// });
+
+// GET /api/reports
+// Retrieve recent flood reports with optional filters:
+// city, locationName, severity and status.
+
 router.get('/', async (req, res) => {
-  const { city, severity, status } = req.query;
-  const reports = await prisma.floodReport.findMany({
-    where: {
-      ...(city ? { city: String(city) } : {}),
-      ...(severity ? { severity: String(severity) } : {}),
-      ...(status ? { status: String(status) } : {}),
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-  });
-  res.json({ reports });
+  try {
+    const { city, locationName, severity, status } = req.query;
+
+    const reports = await prisma.floodReport.findMany({
+      where: {
+        ...(city
+          ? {
+              city: {
+                contains: String(city).trim(),
+                mode: 'insensitive',
+              },
+            }
+          : {}),
+
+        ...(locationName
+          ? {
+              locationName: {
+                contains: String(locationName).trim(),
+                mode: 'insensitive',
+              },
+            }
+          : {}),
+
+        ...(severity
+          ? { severity: String(severity) }
+          : {}),
+
+        ...(status
+          ? { status: String(status) }
+          : {}),
+      },
+
+      orderBy: {
+        createdAt: 'desc',
+      },
+
+      take: 50,
+    });
+
+    res.json({
+      count: reports.length,
+      reports,
+    });
+  } catch (error) {
+    console.error('Failed to retrieve flood reports:', error);
+
+    res.status(500).json({
+      error: 'Failed to retrieve flood reports',
+    });
+  }
 });
+
+
 
 router.patch('/:id/moderate', requireAuth, requireAdmin, async (req, res) => {
   const id = Number(req.params.id);

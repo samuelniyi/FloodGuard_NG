@@ -471,21 +471,39 @@
             <button class="btn btn-sm" id="refreshReportsBtn">Refresh</button>
           </div>
           <div class="row" style="margin-bottom: 12px;">
-            <input id="filterCity" placeholder="Filter by city (e.g. Lagos)" style="flex: 1;" />
+            <input
+              id="filterLocation"
+              placeholder="Filter by area (e.g. Lekki)"
+              style="flex: 1;"
+            />
+
+            <input
+              id="filterCity"
+              placeholder="Filter by city (e.g. Lagos)"
+              style="flex: 1;"
+            />
+
             <select id="filterSeverity" style="flex: 1;">
               <option value="">All Severities</option>
               <option value="High">High</option>
               <option value="Medium">Medium</option>
               <option value="Low">Low</option>
             </select>
+
             <select id="filterStatus" style="flex: 1;">
               <option value="">All Statuses</option>
               <option value="pending">Pending</option>
               <option value="verified">Verified</option>
               <option value="resolved">Resolved</option>
             </select>
-            <button class="btn btn-sm btn-dark" id="applyFilterBtn">Filter</button>
+
+            <button class="btn btn-sm btn-dark" id="applyFilterBtn">
+              Filter
+            </button>
           </div>
+          
+
+
           <div style="overflow-x: auto;">
             <table>
               <thead>
@@ -912,18 +930,47 @@
     }
 
     async function loadAllReports() {
-      const params = new URLSearchParams();
-      if ($('filterCity').value.trim()) params.set('city', $('filterCity').value.trim());
-      if ($('filterSeverity').value) params.set('severity', $('filterSeverity').value);
-      if ($('filterStatus').value) params.set('status', $('filterStatus').value);
-      const qs = params.toString();
-      try {
-        const data = await apiRequest('GET', `/api/reports${qs ? '?' + qs : ''}`);
-        renderReportsRows('allReportsBody', data.reports || [], true);
-      } catch (err) {
-        console.error(err);
-      }
-    }
+  const params = new URLSearchParams();
+
+  // Filter by neighbourhood or area
+  if ($('filterLocation').value.trim()) {
+    params.set('locationName', $('filterLocation').value.trim());
+  }
+
+  // Filter by city
+  if ($('filterCity').value.trim()) {
+    params.set('city', $('filterCity').value.trim());
+  }
+
+  // Filter by severity
+  if ($('filterSeverity').value) {
+    params.set('severity', $('filterSeverity').value);
+  }
+
+  // Filter by report status
+  if ($('filterStatus').value) {
+    params.set('status', $('filterStatus').value);
+  }
+
+  const qs = params.toString();
+
+  try {
+    const data = await apiRequest(
+      'GET',
+      `/api/reports${qs ? '?' + qs : ''}`
+    );
+
+    renderReportsRows(
+      'allReportsBody',
+      data.reports || [],
+      true
+    );
+
+  } catch (err) {
+    console.error('Error loading flood reports:', err);
+  }
+}
+
 
     $('applyFilterBtn').addEventListener('click', loadAllReports);
     $('refreshReportsBtn').addEventListener('click', loadAllReports);
