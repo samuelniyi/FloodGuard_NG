@@ -5,8 +5,6 @@ import cors from "cors";
 
 
 
-
-
 import authRoutes from './routes/authRoutes.js'
 import locationRoutes from './routes/locationRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
@@ -34,4 +32,4 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/watched', watchRoutes);
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`FloodGuard NG running on http://localhost:${PORT}`));
+app.listen(PORT,'0.0.0.0', () => console.log(`FloodGuard NG running on http://localhost:${PORT}`));
