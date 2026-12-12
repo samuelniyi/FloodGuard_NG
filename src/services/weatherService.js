@@ -6,28 +6,21 @@ export async function geocodeArea(query) {
     query
   )}&count=5&language=en&format=json&countryCode=NG`;
 
+  const res = await fetch(url);
 
+  if (!res.ok) {
+    const errorDetails = await res.text();
 
+    console.error('Open-Meteo API error:', {
+      status: res.status,
+      statusText: res.statusText,
+      response: errorDetails,
+    });
 
-  // const res = await fetch(url);
-  // if (!res.ok) throw new Error('Geocoding service failed');
-  // const data = await res.json();
+    throw new Error('Open-Meteo geocoding request failed');
+  }
 
-const res = await fetch(url);
-
-if (!res.ok) {
-  const errorDetails = await res.text();
-
-  console.error('Open-Meteo API error:', {
-    status: res.status,
-    statusText: res.statusText,
-    response: errorDetails
-  });
-
-  throw new Error(`Open-Meteo request failedgit
-const data = await res.json();
-
-
+  const data = await res.json();
 
   if (data.results?.length) {
     return data.results.map((r) => ({
@@ -47,6 +40,9 @@ const data = await res.json();
   const nomRes = await fetch(nomUrl, {
     headers: { 'User-Agent': 'FloodGuardNG-Assignment/1.0' },
   });
+
+  if (!nomRes.ok) throw new Error('Nominatim geocoding request failed');
+
   const nomData = await nomRes.json();
 
   return nomData.map((item) => ({
