@@ -91,10 +91,18 @@ export const getLocationRisk = async (req, res) => {
       recentReports
     });
 
-  } catch (err) {
-    console.error('Location risk error:', err);
-    res.status(502).json({
-      error: 'Unable to calculate flood risk'
-    });
-  }
+  // } catch (err) {
+  //   console.error('Location risk error:', err);
+  //   res.status(502).json({
+  //     error: 'Unable to calculate flood risk'
+  //   });
+  // }
+} catch (err) {
+  console.error('Flood risk calculation error:', err);
+
+  res.status(502).json({
+    error: 'Unable to calculate flood risk'
+  });
+}
+
 };
