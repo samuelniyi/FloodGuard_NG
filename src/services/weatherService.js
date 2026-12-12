@@ -24,9 +24,7 @@ if (!res.ok) {
     response: errorDetails
   });
 
-  throw new Error(`Open-Meteo request failed: HTTP ${res.status}`);
-}
-
+  throw new Error(`Open-Meteo request failedgit
 const data = await res.json();
 
 
