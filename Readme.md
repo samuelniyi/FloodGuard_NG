@@ -7,7 +7,7 @@ conditions.
 
 ## Live Application
 
-[Visit FloodGuard NG](https://floodguard-ng-1.onrender.com)
+[Visit FloodGuard NG](https://floodguard-ng.onrender.com)
 
 
 ## Features
