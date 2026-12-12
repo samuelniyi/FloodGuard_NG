@@ -6,9 +6,30 @@ export async function geocodeArea(query) {
     query
   )}&count=5&language=en&format=json&countryCode=NG`;
 
-  const res = await fetch(url);
-  if (!res.ok) throw new Error('Geocoding service failed');
-  const data = await res.json();
+
+
+
+  // const res = await fetch(url);
+  // if (!res.ok) throw new Error('Geocoding service failed');
+  // const data = await res.json();
+
+const res = await fetch(url);
+
+if (!res.ok) {
+  const errorDetails = await res.text();
+
+  console.error('Open-Meteo API error:', {
+    status: res.status,
+    statusText: res.statusText,
+    response: errorDetails
+  });
+
+  throw new Error(`Open-Meteo request failed: HTTP ${res.status}`);
+}
+
+const data = await res.json();
+
+
 
   if (data.results?.length) {
     return data.results.map((r) => ({
