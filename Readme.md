@@ -9,6 +9,9 @@ conditions.
 
 [Visit FloodGuard NG](https://floodguard-ng.onrender.com)
 
+## Local
+
+http://localhost:500
 
 ## Features
 
