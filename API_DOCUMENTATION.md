@@ -20,7 +20,7 @@ This document describes the API endpoints currently implemented in the backend.
 ### Production
 
 ```text
-https://floodguard-ng-1.onrender.com
+https://floodguard-ng.onrender.com/
 ```
 
 ### Local development
@@ -1382,7 +1382,7 @@ For protected endpoints, include the JWT obtained from login.
 
 **Production API and application:**
 
-https://floodguard-ng-1.onrender.com
+https://floodguard-ng.onrender.com/
 
 **Local development API:**
 
@@ -1390,7 +1390,7 @@ http://localhost:5000
 
 **Health check:**
 
-https://floodguard-ng-1.onrender.com/api/health
+https://floodguard-ng.onrender.com/api/health
 
 ---
 
